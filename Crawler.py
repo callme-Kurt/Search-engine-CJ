@@ -3,7 +3,7 @@ from bs4 import BeautifulSoup
 from urllib.parse import urldefrag, urljoin
 
 # where to start crawling
-root = "https://www.uni-osnabrueck.de/fb8/en/ikw"
+root = "https://rainermuehlhoff.de"
 
 agenda = [root] # what to crawl next
 completed = []
@@ -33,3 +33,8 @@ while agenda:
             if (target == root or target.startswith(root + "/")):
                 print("Found ", target)
 
+        # add url to completed tracker
+        completed.append(url)
+
+    else:
+        print(f"{url} already visited")
