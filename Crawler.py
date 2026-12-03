@@ -1,35 +1,64 @@
 import requests
 from bs4 import BeautifulSoup
-from urllib.parse import urldefrag, urljoin
+from urllib.parse import urljoin, urlsplit, urlunsplit
+import time
+import random
 
 # where to start crawling
-root = "https://www.uni-osnabrueck.de/fb8/en/ikw"
+root = "https://www.kleinanzeigen.de/s-pc/"
 
-agenda = [root] # what to crawl next
-completed = []
+pcs = "/k0c228"
+pc_extra = "/k0c225"
 
-while agenda:
-    url = agenda.pop()
+models = ["rtx", "rx"]
+categories = [pc_extra, pcs]
+pages = 5
 
-    if url not in completed:
-        # Get the page
-        r = requests.get(
-            url,
-            headers={"User-Agent": "AIWebPageCrawler/0.1 (contact: cherweg@uni-osnabrueck.de)"},
-            timeout=15,
-        )
+for model in models:
+    for category in categories:
+        for page in range(1, pages+1):
+            
+            
+            url = root + f"seite:{page}/" + model + category
+            print(f"\nLooking at {url}\n")
 
-        # Check the status code and skip if not 200 OK
-        print("Get", r.status_code, r.url)
-        if r.status_code != 200:
-            continue
+            # Get the page
+            r = requests.get(
+                url,
+                # faking a normal browser agent here for now
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"},
+                timeout=15,
+            )
 
-        # Parse the page and find all links
-        soup = BeautifulSoup(r.content, "html.parser")
-        for link in soup.select("a[href]"):
+            # Check the status code and skip if not 200 OK
+            print("Get", r.status_code, r.url)
+            if r.status_code != 200:
+                continue
 
-            # Get the absolute URL of the link, and remove any fragment (the part after #)
-            target, _ = urldefrag(urljoin(r.url, link["href"]))
-            if (target == root or target.startswith(root + "/")):
-                print("Found ", target)
+            # Parse the page and find all articles
+            soup = BeautifulSoup(r.content, "html.parser")
+            for article in soup.select('article'):
 
+                #get the title of the article
+                title_html = article.select_one("h3 > a")
+                title = title_html.get_text(strip=True) if title_html else None
+                
+                # reconstruct link to article while splitting off fragments and parameters (removing traking)
+                relative_link = title_html.get("href") if title_html else None
+                link_parts = urlsplit(urljoin("https://www.kleinanzeigen.de", relative_url) if relative_url else None
+                link = urlunsplit((link_parts.scheme, link_parts.netloc, link_parts.path, "", ""))
+
+                # get price of article
+                price_html = article.select_one("p.text-title3.text-secondary")
+                price = price_html.get_text(strip=True) if price_html else None
+                #todo clean up price to get numerical value
+
+                # get image of article
+                image_html = article.select_one("div[data-image-container] img")
+                image = image_html.get("src") if image_html else None
+
+                print(f"Found Article: {title} for {price} looking like {image} at {link}")
+                #todo add to index with correct attributes
+
+            # wait between crawls
+            time.sleep(random.uniform(1, 3))
