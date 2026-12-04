@@ -1,21 +1,30 @@
-import requests
-from bs4 import BeautifulSoup
-from urllib.parse import urldefrag, urljoin , urlsplit
-import urllib.robotparser
 import time
 import random
 import logging
+import requests
+from bs4 import BeautifulSoup
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import urldefrag, urljoin , urlsplit, urlunsplit
+import urllib.robotparser
+from whoosh.index import create_in
+from whoosh.fields import *
 
 def clean_url(root, link):
-    "Returs a cleaned absolute URL without framents or query"
+    "Returns a cleaned absolute URL without fragments or query"
     absolute = urljoin(root, link)
     parts = urlsplit(absolute)
-    cleaned = urljoin( , parts.query="", parts.fragment="")
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
+
+# Index settings
+schema = Schema(title=TEXT(stored=True), last_mod=DATETIME, depth=NUMERIC)
+ix = create_in("indexdir", schema)
+writer = ix.writer()
 
 # get robots.txt
-user_agent = "WebCoursePageCrawler/0.6 (+mailto:cherweg@uni-osnabrueck.de)"
+user_agent = "WebCoursePageCrawler/0.7 (+mailto:cherweg@uni-osnabrueck.de)"
 robot_url = "https://de.wikipedia.org/robots.txt"
 robots = requests.get(robot_url, headers={"User-Agent": user_agent}, timeout=15,)
 
@@ -23,7 +32,7 @@ robots = requests.get(robot_url, headers={"User-Agent": user_agent}, timeout=15,
 rp = urllib.robotparser.RobotFileParser()
 if robots.status_code == 200:
     rp.parse(robots.text.splitlines())
-    logging.info(f"robots.txt entries: {rp.entries}") 
+    logging.debug(f"robots.txt entries: {rp.entries}") 
 elif robots.status_code == 404:
     rp.allow_all = True
     logging.warning(f"robots.txt not found - Allowing all")
@@ -59,20 +68,29 @@ while agenda:
             logging.warning(f"{url} returned {r.status_code}")
             continue
 
+        # get last modified
+        last_modified_str = r.headers.get("Last-Modified")
+        if last_modified_str:
+            last_modified_dt = parsedate_to_datetime(last_modified_str).astimezone(timezone.utc).replace(tzinfo=None)
+        else:
+            last_modified_dt = datetime.now(timezone.utc).replace(tzinfo=None)
+
         # Parse the page and find all links
         soup = BeautifulSoup(r.content, "html.parser")
         title = soup.find('span', class_='mw-page-title-main').get_text(strip=True)
-        logging.info(f"Currently on Page :{title}")
+        logging.info(f"Currently on Page \"{title}\" last modified on {last_modified_dt}")
 
         content = soup.find('div', id="mw-content-text")
+        # here would be any kind of content extraction if we decide on it
+
+        #logg data in index
+        writer.add_document(title=title, last_mod=last_modified_dt, depth=depth)
 
         #add new links only if below maximum depth
         if depth < depth_limit:
             # get all links in content
             for link in content.select("a[href]"):
-                # Get the absolute URL of the link, and remove any fragment (the part after #)
-                full_url = urljoin(r.url, link["href"])
-                target, _ = urldefrag(urljoin(r.url, link["href"]))
+                target = clean_url(root, link["href"]) # normalizing url
                 if (target == root or target.startswith(root + "/")):
                     # only add new url if it was never in our list of targets to visit (keep duplicates out of the agenda)
                     if target not in visited:
@@ -88,7 +106,7 @@ while agenda:
             logging.info(f"{url} is at max depth. No links Added")
         
         # prevent request spam
-        time.sleep(delay) 
+        time.sleep(delay + random.random()) 
 
     else:
         logging.error(f"{url} in agenda at {depth} > maximum, this should not happen.")
