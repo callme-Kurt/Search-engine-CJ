@@ -3,6 +3,7 @@ from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlsplit, urlunsplit
 import time
 import random
+import re
 
 # where to start crawling
 root = "https://www.kleinanzeigen.de/s-pc/"
@@ -41,23 +42,23 @@ for model in models:
 
                 #get the title of the article
                 title_html = article.select_one("h3 > a")
-                title = title_html.get_text(strip=True) if title_html else None
+                title_text = title_html.get_text(strip=True) if title_html else None
                 
                 # reconstruct link to article while splitting off fragments and parameters (removing traking)
                 relative_link = title_html.get("href") if title_html else None
-                link_parts = urlsplit(urljoin("https://www.kleinanzeigen.de", relative_url) if relative_url else None
+                link_parts = urlsplit(urljoin("https://www.kleinanzeigen.de", relative_url)) if relative_url else None
                 link = urlunsplit((link_parts.scheme, link_parts.netloc, link_parts.path, "", ""))
 
-                # get price of article
+                # get price of article hml->text->number
                 price_html = article.select_one("p.text-title3.text-secondary")
-                price = price_html.get_text(strip=True) if price_html else None
-                #todo clean up price to get numerical value
+                price_text = price_html.get_text(strip=True) if price_html else None
+                price = re.findall("\d+", price_text)[0]
 
                 # get image of article
                 image_html = article.select_one("div[data-image-container] img")
                 image = image_html.get("src") if image_html else None
 
-                print(f"Found Article: {title} for {price} looking like {image} at {link}")
+                print(f"Found Article: {title_text} for {price} looking like {image} at {link}")
                 #todo add to index with correct attributes
 
             # wait between crawls
