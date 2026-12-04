@@ -15,17 +15,19 @@ def clean_url(root, link):
     parts = urlsplit(absolute)
     return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
+logging.basicConfig(level=logging.INFO)
+
 # Here, the structure of index entires is defined. You can add more fields with metadata, computed values etc.,
 # and use them for searching and ranking. 
 # The "stored" attribute is used for all parts that we want to be able to fully retrieve from the index
-schema = Schema(model=TEXT(stored=True), price=NUMERIC, title=TEXT, page=TEXT, image=TEXT)
+schema = Schema(model=TEXT(stored=True), price=NUMERIC(stored=True), title=TEXT(stored=True), page=STORED, image=STORED)
 
 # Create an index in the directory indexdr (the directory must already exist!)
 ix = create_in("indexdir", schema)
 writer = ix.writer()
 
 # get robots.txt
-user_agent = "WebCoursePageCrawler/0.7 (+mailto:cherweg@uni-osnabrueck.de)"
+user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.58 Safari/537.36"
 robot_url = "https://www.kleinanzeigen.de/robots.txt"
 robots = requests.get(robot_url, headers={"User-Agent": user_agent}, timeout=15,)
 
@@ -47,21 +49,32 @@ request_rate = rp.request_rate(user_agent) or (1, 0) # (requests, seconds)
 delay = max(1, crawl_delay, request_rate[1]/request_rate[0])
 
 # where to start crawling
-root = "https://www.kleinanzeigen.de/s-pc/"
+root = "https://www.kleinanzeigen.de"
 
 pc_parts = "/k0c225"
 pcs = "/k0c228"
 
 models = ["rtx", "rx"]
 categories = [pc_parts, pcs]
-pages = 5
+pages = 10
 
-for model in models:
+# regex patterns that will cause articles to be excluded from the index
+blacklist_patterns = [
+    r"suche?",
+    r"tausche?",
+    r"gesucht"
+]
+
+for make in models:
     for category in categories:
+        # open writer gain if currently closed
+        if writer is None:
+            writer = ix.writer()
+
         for page in range(1, pages+1):
-            
-            url = root + f"seite:{page}/" + model + category
-            print(f"\nLooking at {url}\n")
+            # reconstruct url from parts
+            url = root + f"/s-pc/seite:{page}/" + make + category
+            logging.info(f"Looking at {url}")
 
             # Get the page
             r = requests.get(
@@ -72,7 +85,7 @@ for model in models:
             )
 
             # Check the status code and skip if not 200 OK
-            print("Get", r.status_code, r.url)
+            logging.info(f"Get {r.status_code} {r.url}")
             if r.status_code != 200:
                 continue
 
@@ -84,12 +97,11 @@ for model in models:
                 title_html = article.select_one("h3 > a")
                 if title_html:
                     title_text = title_html.get_text(strip=True)
-                    model_match = re.search(r"(?:RTX|Radeon\s*RX|RX)\s*\d+(?:\s*TI)?(?:\s*\d+\s*GB)?", title_text, re.IGNORECASE)
+                    model_match = re.search(r"(?:RTX|RX)\s*\d{3,}(?:\s*Ti|\s*XTX?)?(?:\s*Super)?(?:\s?\d+\s?GB)?", title_text, re.IGNORECASE)
                     model = model_match.group().lower().replace(" ", "") if model_match else None
-                    # get link to article while splitting off fragments and parameters (removing traking)
-                    link = clean_url(title_html.get("href"))
+                    link = clean_url(root, title_html.get("href"))
                 else:
-                    title_text, link, model = None, None, None
+                    continue
 
                 # get price of article hml->text->number
                 price_html = article.select_one("p.text-title3.text-secondary")
@@ -99,7 +111,7 @@ for model in models:
                     if price_match:
                         price = price_match.group().replace(".", "")
                     else:
-                        price = price_text # probably VB only
+                        price = None # probably VB only
                 else:
                     price = None
 
@@ -107,8 +119,22 @@ for model in models:
                 image_html = article.select_one("div[data-image-container] img")
                 image = image_html.get("src") if image_html else None
 
-                print(f"Found Model {model} for {price}€: {title_text} at {link} looking like {image}")
-                writer.add_document(model=model, price=price, title=title_text, page=link, image=image)
+                # exclude from index if title matches any blacklisted pattern
+                if any(re.search(pattern, title_text, re.IGNORECASE) for pattern in blacklist_patterns):
+                    logging.info(f"Rejecting \"{title_text}\", matched with blacklist")
+                    continue
+
+                # don't save undefined models
+                if model:
+                    logging.info(f"Found Model \[{model}\] for \[{price}€\]: {title_text} at {link} looking like {image}")
+                    writer.add_document(model=model, price=price, title=title_text, page=link, image=image)
 
             # wait between crawls
-            time.sleep(random.uniform(1, 3))
+            time.sleep(delay + random.uniform(0, 2))
+        
+        # commit to index at the end of every category
+        if writer is not None:
+            writer.commit()
+            writer = None
+
+print("Finnished Crawling")
