@@ -1,24 +1,38 @@
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlsplit, urlunsplit
+from whoosh.index import create_in
+from whoosh.fields import *
 import time
 import random
 import re
 
+# Here, the structure of index entires is defined. You can add more fields with metadata, computed values etc.,
+# and use them for searching and ranking. 
+# We only use a title and a text.
+#
+# The "stored" attribute is used for all parts that we want to be able to fully retrieve from the index
+#
+schema = Schema(model=TEXT(stored=True), price=NUMERIC, title=TEXT, page=TEXT, image=TEXT)
+
+# Create an index in the directory indexdr (the directory must already exist!)
+ix = create_in("indexdir", schema)
+writer = ix.writer()
+
+
 # where to start crawling
 root = "https://www.kleinanzeigen.de/s-pc/"
 
+pc_parts = "/k0c225"
 pcs = "/k0c228"
-pc_extra = "/k0c225"
 
 models = ["rtx", "rx"]
-categories = [pc_extra, pcs]
+categories = [pc_parts, pcs]
 pages = 5
 
 for model in models:
     for category in categories:
         for page in range(1, pages+1):
-            
             
             url = root + f"seite:{page}/" + model + category
             print(f"\nLooking at {url}\n")
@@ -42,24 +56,35 @@ for model in models:
 
                 #get the title of the article
                 title_html = article.select_one("h3 > a")
-                title_text = title_html.get_text(strip=True) if title_html else None
-                
-                # reconstruct link to article while splitting off fragments and parameters (removing traking)
-                relative_link = title_html.get("href") if title_html else None
-                link_parts = urlsplit(urljoin("https://www.kleinanzeigen.de", relative_url)) if relative_url else None
-                link = urlunsplit((link_parts.scheme, link_parts.netloc, link_parts.path, "", ""))
+                if title_html:
+                    title_text = title_html.get_text(strip=True)
+                    model_match = re.search(r"(?:RTX|Radeon\s*RX|RX)\s*\d+(?:\s*TI)?(?:\s*\d+\s*GB)?", title_text, re.IGNORECASE)
+                    model = model_match.group().lower().replace(" ", "") if model_match else None
+                    # reconstruct link to article while splitting off fragments and parameters (removing traking)
+                    relative_link = title_html.get("href")
+                    link_parts = urlsplit(urljoin("https://www.kleinanzeigen.de", relative_link))
+                    link = urlunsplit((link_parts.scheme, link_parts.netloc, link_parts.path, "", ""))
+                else:
+                    title_text, link, model = None, None, None
 
                 # get price of article hml->text->number
                 price_html = article.select_one("p.text-title3.text-secondary")
-                price_text = price_html.get_text(strip=True) if price_html else None
-                price = re.findall("\d+", price_text)[0]
+                if price_html:
+                    price_text = price_html.get_text(strip=True)
+                    price_match = re.match(r"\d*\.*\d+", price_text)
+                    if price_match:
+                        price = price_match.group().replace(".", "")
+                    else:
+                        price = price_text # probably VB only
+                else:
+                    price = None
 
                 # get image of article
                 image_html = article.select_one("div[data-image-container] img")
                 image = image_html.get("src") if image_html else None
 
-                print(f"Found Article: {title_text} for {price} looking like {image} at {link}")
-                #todo add to index with correct attributes
+                print(f"Found Model {model} for {price}€: {title_text} looking like {image} at {link}")
+                writer.add_document(model=model, price=price, title=title_text, page=link, image=image)
 
             # wait between crawls
             time.sleep(random.uniform(1, 3))
