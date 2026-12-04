@@ -1,0 +1,24 @@
+body {
+  background-color: powderblue;
+}
+
+.HeadName{
+    margin: auto;
+    text-align: center ;
+    justify-content: center;
+
+}
+
+.Searchbar{
+    margin: auto;
+    text-align: center ;
+    justify-content: center; 
+
+}
+
+.ball {
+    text-align: center ;
+    justify-content: center;
+    padding-top: 50px;
+
+}
