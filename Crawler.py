@@ -111,4 +111,5 @@ while agenda:
     else:
         logging.error(f"{url} in agenda at {depth} > maximum, this should not happen.")
 
-print(agenda)
+writer.commit()
+print("Crawling Complete")
