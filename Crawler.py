@@ -83,7 +83,7 @@ for model in models:
                 image_html = article.select_one("div[data-image-container] img")
                 image = image_html.get("src") if image_html else None
 
-                print(f"Found Model {model} for {price}€: {title_text} looking like {image} at {link}")
+                print(f"Found Model {model} for {price}€: {title_text} at {link} looking like {image}")
                 writer.add_document(model=model, price=price, title=title_text, page=link, image=image)
 
             # wait between crawls
