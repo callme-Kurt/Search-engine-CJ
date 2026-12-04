@@ -1,11 +1,13 @@
+import re
+import time
+import random
+import logging
 import requests
 from bs4 import BeautifulSoup
+import urllib.robotparser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 from whoosh.index import create_in
 from whoosh.fields import *
-import time
-import random
-import re
 
 def clean_url(root, link):
     "Returns a cleaned absolute URL without fragments or query"
@@ -22,6 +24,27 @@ schema = Schema(model=TEXT(stored=True), price=NUMERIC, title=TEXT, page=TEXT, i
 ix = create_in("indexdir", schema)
 writer = ix.writer()
 
+# get robots.txt
+user_agent = "WebCoursePageCrawler/0.7 (+mailto:cherweg@uni-osnabrueck.de)"
+robot_url = "https://www.kleinanzeigen.de/robots.txt"
+robots = requests.get(robot_url, headers={"User-Agent": user_agent}, timeout=15,)
+
+# parsing robot.txt
+rp = urllib.robotparser.RobotFileParser()
+if robots.status_code == 200:
+    rp.parse(robots.text.splitlines())
+    logging.debug(f"robots.txt entries: {rp.entries}") 
+elif robots.status_code == 404:
+    rp.allow_all = True
+    logging.warning(f"robots.txt not found - Allowing all")
+else:
+    rp.disallow_all = True
+    logging.warning(f"No robots.txt - Disallowing all")
+
+# figure out worst crawl delay
+crawl_delay = rp.crawl_delay(user_agent) or 0
+request_rate = rp.request_rate(user_agent) or (1, 0) # (requests, seconds)
+delay = max(1, crawl_delay, request_rate[1]/request_rate[0])
 
 # where to start crawling
 root = "https://www.kleinanzeigen.de/s-pc/"
