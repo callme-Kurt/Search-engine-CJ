@@ -7,12 +7,15 @@ import time
 import random
 import re
 
+def clean_url(root, link):
+    "Returns a cleaned absolute URL without fragments or query"
+    absolute = urljoin(root, link)
+    parts = urlsplit(absolute)
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+
 # Here, the structure of index entires is defined. You can add more fields with metadata, computed values etc.,
 # and use them for searching and ranking. 
-# We only use a title and a text.
-#
 # The "stored" attribute is used for all parts that we want to be able to fully retrieve from the index
-#
 schema = Schema(model=TEXT(stored=True), price=NUMERIC, title=TEXT, page=TEXT, image=TEXT)
 
 # Create an index in the directory indexdr (the directory must already exist!)
@@ -41,7 +44,7 @@ for model in models:
             r = requests.get(
                 url,
                 # faking a normal browser agent here for now
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"},
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.108 Safari/537.36"},
                 timeout=15,
             )
 
@@ -60,10 +63,8 @@ for model in models:
                     title_text = title_html.get_text(strip=True)
                     model_match = re.search(r"(?:RTX|Radeon\s*RX|RX)\s*\d+(?:\s*TI)?(?:\s*\d+\s*GB)?", title_text, re.IGNORECASE)
                     model = model_match.group().lower().replace(" ", "") if model_match else None
-                    # reconstruct link to article while splitting off fragments and parameters (removing traking)
-                    relative_link = title_html.get("href")
-                    link_parts = urlsplit(urljoin("https://www.kleinanzeigen.de", relative_link))
-                    link = urlunsplit((link_parts.scheme, link_parts.netloc, link_parts.path, "", ""))
+                    # get link to article while splitting off fragments and parameters (removing traking)
+                    link = clean_url(title_html.get("href"))
                 else:
                     title_text, link, model = None, None, None
 
