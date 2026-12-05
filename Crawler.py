@@ -21,7 +21,7 @@ logging.basicConfig(level=logging.INFO)
 logging.info(f"Current Time is: {datetime.datetime.now()}")
 
 # Index settings
-schema = Schema(title=TEXT(stored=True), last_mod=DATETIME, depth=NUMERIC)
+schema = Schema(title=TEXT(stored=True), link=TEXT, last_mod=DATETIME, depth=NUMERIC)
 ix = create_in("indexdir", schema)
 writer = ix.writer()
 
@@ -53,13 +53,24 @@ depth_limit = 2
 agenda = [("https://de.wikipedia.org/wiki/Universität_Osnabrück", 0)] # what to crawl next (url, depth)
 visited = {"https://de.wikipedia.org/wiki/Universit%C3%A4t_Osnabr%C3%BCck"} # use set since every url should be only once
 
+count = 0
 # main crawl loop
 while agenda:
+    # every 100 visited pages comit and re open writer
+    if (count%100 == 0):
+        if writer:
+            writer.commit()
+            writer = None
+        if writer is None:
+            writer = ix.writer()
+
+    # take next url and it's depth from agenda
     url, depth = agenda.pop()
-    logging.info(f"Looking at {url} at depth {depth}")
+    logging.info(f"#{count} Looking at {url} at depth {depth}")
+    count += 1
 
     if depth <= depth_limit:
-        logging.info(f"{url} entered at depth {depth}")
+        logging.debug(f"{url} entered at depth {depth}")
 
         # Get the page
         r = requests.get(url, headers={"User-Agent": user_agent}, timeout=15,)
@@ -90,7 +101,7 @@ while agenda:
         # here would be any kind of content extraction if we decide on it
 
         #logg data in index
-        writer.add_document(title=title, last_mod=last_modified_dt, depth=depth)
+        writer.add_document(title=title, link=url, last_mod=last_modified_dt, depth=depth)
 
         #add new links only if below maximum depth
         if depth < depth_limit:
