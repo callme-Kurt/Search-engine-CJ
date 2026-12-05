@@ -3,7 +3,7 @@ from bs4 import BeautifulSoup
 from urllib.parse import urldefrag, urljoin
 
 # where to start crawling
-root = "https://stamm-kondor.de"
+root = "lol"
 
 agenda = [root] # what to crawl next
 
