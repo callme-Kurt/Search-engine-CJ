@@ -54,7 +54,12 @@ root = "https://www.kleinanzeigen.de"
 pc_parts = "/k0c225"
 pcs = "/k0c228"
 
-models = ["rtx", "rx"]
+models = ["rtx", "rx", "arc"]
+model_patterns = [
+    r"\b(RTX|GTX)\s*(\d{3,4})\s*(TI)?\s*(SUPER)?\s*(\d+\s*GB)?\b",
+    r"\b(RX)\s*(\d{3,4})\s*(XTX|XT)?\s*(GRE)?\s*(\d+\s*GB)?\b",
+    r"\b(ARC)\s*([A-Z])?\s*(\d{3,4})\s*(\d+\s*GB)?\b"
+]
 categories = [pc_parts, pcs]
 pages = 10
 
