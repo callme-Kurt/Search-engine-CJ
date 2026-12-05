@@ -15,18 +15,22 @@ def start():
 
 @app.route('/rerun', methods=['GET', 'POST'])
 def rerun():
+    # Querry lives here
     ix = index.open_dir("indexdir") 
-    search =request.args.get('q', "")
+    search = request.args.get('q', "")
+    print("Searched for:", search)
     with ix.searcher() as searcher:
-        # find entries with the words 'first' AND 'last'
+        # PLS UPDATE COMENTS
         query = QueryParser("title", ix.schema).parse(search)
         results = searcher.search(query)
         
         final_results = []
         for r in results:
-            final_results.append([r['title'], r['link']])
+            # to take a look if the key names are the same as in jinja2
+            print(r)
+            final_results.append(dict(r))
 
-    return render_template('return.html', final_results= final_results)
+    return render_template('return.html', search=search, final_results=final_results)
 
 if __name__ == "__main__":
     app.run(debug=True)

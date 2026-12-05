@@ -1,14 +1,47 @@
 <!DOCTYPE html>
 
 <html>
-    <Head>
+    <head>
         <title>Suchergebnisse</title>
-    </Head>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    
     <body>
-        <h1>Hello World</h1>
-        <ul>
+        <div class="HeadName">
+            <h1>CJ Search engine</h1>
+            <h2>Schowing Results for:         
+                <div class="Searchbar">        
+                    <form action='rerun' method='get'>
+                    <input type="search" id="site-search" name="q" size= "50" value="{{search}}" placeholder="Search the site…" />
+                    <button>Search</button>
+                    </form>  
+                </div>
+            </h2>
+        </div> 
+
+        <ul class="results-list">
             {% for r in final_results %}
-                <li>{{ r }}</li>
+                <li>
+                    <div class="result-card">
+                        {% if r.img_link %}
+                            <img src="{{ r.img_link }}" alt="{{ r.title }}" class="result-thumb">
+                        {% endif %}
+                        <div class="card-content">
+                            <div class="card-header">
+                                <h4><a href="{{ r.link }}"><b>{{ r.title }}</b></a></h4>
+                                <span class="depth">Depth:<br>{{ r.depth }}</span>
+                            </div>
+                            <div class="card-body">
+                                <p class="short-desc">{{ r.short_desc }}</p>
+                                {% if r.last_mod %}
+                                    <span class="last-mod">Last Modified:<br>{{ r.last_mod.strftime("%d.%m.%Y") }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            {% else %}
+                <li>No results found.</li>
             {% endfor %}
         </ul>     
     </body>

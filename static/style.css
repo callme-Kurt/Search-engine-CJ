@@ -22,3 +22,74 @@ body {
     padding-top: 50px;
 
 }
+
+/* Entire List */
+.results-list {
+    list-style: none;
+    padding: 0;
+    max-width: 800px;
+    margin: 0 auto; /* centered list display */
+}
+
+/* Card for one result */
+.result-card {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+/* Thumbnail image */
+.result-thumb {
+    width: 128px;
+    height: 128px;
+    object-fit: contain;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+/* aligning the content inside the card  */
+.card-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    text-align: left;
+}
+
+/* top part of card */
+.card-header {
+    display: flex;
+    justify-content: space-between;
+}
+
+/* card title text */
+.card-header h4 {
+    margin: 0;
+}
+
+.card-header .depth {
+    margin: 0;
+    text-align: center;
+}
+
+/* lower part of card */
+.card-body {
+    display: flex;
+    justify-content: space-between;
+}
+
+/* last modified date */
+.card-body .short-desc {
+    margin: 0;
+}
+
+/* last modified date */
+.card-body .last-mod {
+    margin-top: auto;
+    align-self: flex-end; /*last modified date right aligned */
+    font-size: 0.85em;
+    color: #666;
+}

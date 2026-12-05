@@ -5,7 +5,7 @@ import requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import urldefrag, urljoin , urlsplit, urlunsplit
+from urllib.parse import urldefrag, urljoin , urlsplit, urlunsplit, quote, unquote
 import urllib.robotparser
 from whoosh.index import create_in
 from whoosh.fields import *
@@ -21,12 +21,17 @@ logging.basicConfig(level=logging.INFO)
 logging.info(f"Current Time is: {datetime.datetime.now()}")
 
 # Index settings
-schema = Schema(title=TEXT(stored=True), link=TEXT(stored=True), last_mod=DATETIME, depth=NUMERIC)
+schema = Schema(title=TEXT(stored=True),
+                link=STORED, # only returned on hit, not used for search
+                img_link=STORED, # ditto
+                short_desc=TEXT(stored=True),
+                last_mod=DATETIME(stored=True),
+                depth=NUMERIC(stored=True))
 ix = create_in("indexdir", schema)
 writer = ix.writer()
 
 # get robots.txt
-user_agent = "WebCoursePageCrawler/0.7 (+mailto:cherweg@uni-osnabrueck.de)"
+user_agent = "WebCoursePageCrawler/1.0 (+mailto:cherweg@uni-osnabrueck.de)"
 robot_url = "https://de.wikipedia.org/robots.txt"
 robots = requests.get(robot_url, headers={"User-Agent": user_agent}, timeout=15,)
 
@@ -50,8 +55,8 @@ delay = max(1, crawl_delay, request_rate[1]/request_rate[0])
 # starting coditios for crawl
 root = "https://de.wikipedia.org/wiki"
 depth_limit = 1
-agenda = [("https://de.wikipedia.org/wiki/Universität_Osnabrück", 0)] # what to crawl next (url, depth)
-visited = {"https://de.wikipedia.org/wiki/Universit%C3%A4t_Osnabr%C3%BCck"} # use set since every url should be only once
+agenda = [("https://de.wikipedia.org/wiki/Universit%C3%A4t_Osnabr%C3%BCck", 0)] # what to crawl next (url, depth)
+visited = {"https://de.wikipedia.org/wiki/Universität_Osnabrück"} # use set since every url should be only once
 
 count = 0
 # main crawl loop
@@ -73,38 +78,62 @@ while agenda:
     count += 1
 
     if depth <= depth_limit:
-        logging.debug(f"{url} entered at depth {depth}")
+        topic = unquote(url.split("/wiki/")[-1]) # split part behind /wiki/ and decode url
+        if topic == url: #split failed = we are in the wiki root
+            continue
+        logging.debug(f"{topic} entered at depth {depth}")
 
         # Get the page
         r = requests.get(url, headers={"User-Agent": user_agent}, timeout=15,)
+        rest_url = f"https://de.wikipedia.org/api/rest_v1/page/summary/{quote(topic, safe='')}" # convert symbols in url
+        rest = requests.get(rest_url, headers={"User-Agent": user_agent}, timeout=15)
+        rest_data = rest.json()
 
         # Check the status code and skip if not 200 OK
-        logging.info(f"Get {r.status_code} {r.url}")
+        logging.info(f"Get {r.status_code} {r.url}, REST-API {rest.status_code} {rest.url}")
         if r.status_code != 200:
             logging.warning(f"{url} returned {r.status_code}")
             continue
 
-        # get last modified
+        # get last modified from page or use current time if non found
         last_modified_str = r.headers.get("Last-Modified")
         if last_modified_str:
             last_modified_dt = parsedate_to_datetime(last_modified_str).astimezone(timezone.utc).replace(tzinfo=None)
         else:
             last_modified_dt = datetime.datetime.now(timezone.utc).replace(tzinfo=None)
 
-        # Parse the page and find all links
+        # get entire page
         soup = BeautifulSoup(r.content, "html.parser")
-        try:
-            title = soup.find('span', class_='mw-page-title-main').get_text(strip=True)
-            logging.info(f"Currently on Page \"{title}\" last modified on {last_modified_dt}")
-        except:
-            title = None
-            logging.info(f"Currently on titleless Page last modified on {last_modified_dt}")
 
+        # get article title
+        title = soup.find('span', class_='mw-page-title-main')
+        title_text = title.get_text(strip=True) if title else None
+        logging.info(f"Currently on Page \"{title_text}\" last modified on {last_modified_dt}")
+
+        # get content of the article
         content = soup.find('div', id="mw-content-text")
-        # here would be any kind of content extraction if we decide on it
+
+        # get image from REST api
+        image_url = rest_data.get("thumbnail", {}).get("source")
+
+        # get short description if article has one
+        extract = rest_data.get("extract", "") # REST api
+        short_desc = content.find("div", class_="shortdescription") # HTML element
+        if extract:
+            logging.debug(f"Description loaded from REST")
+            short_desc_text = extract
+        elif short_desc:
+            logging.debug(f"Description loaded from HTML")
+            short_desc_text = short_desc.get_text(strip=True)
+        else: 
+            # placeholder for now.
+            logging.warning(f"No description found for {url}")
+            short_desc_text = "No Short Description Found. Please add good Fallback into the Crawler code."
+        
+        # further content extraction goes here
 
         #logg data in index
-        writer.add_document(title=title, link=url, last_mod=last_modified_dt, depth=depth)
+        writer.add_document(title=title_text, link=url, img_link=image_url, short_desc=short_desc_text, last_mod=last_modified_dt, depth=depth)
 
         #add new links only if below maximum depth
         if depth < depth_limit:
@@ -113,8 +142,8 @@ while agenda:
                 target = clean_url(root, link["href"]) # normalizing url
                 if (target == root or target.startswith(root + "/")):
                     # only add new url if it was never in our list of targets to visit (keep duplicates out of the agenda)
-                    if target not in visited:
-                        visited.add(target) #always log as visited to avoid repeated checks
+                    if unquote(target) not in visited:
+                        visited.add(unquote(target)) #always log as visited to avoid repeated checks
                         if rp.can_fetch(user_agent, target):
                             agenda.append((target, depth + 1))
                             logging.info(f"{target} added to agenda")
