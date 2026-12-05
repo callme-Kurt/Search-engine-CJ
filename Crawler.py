@@ -18,6 +18,8 @@ def clean_url(root, link):
 
 logging.basicConfig(level=logging.INFO)
 
+logging.info(f"Current Time is: {datetime.datetime.now()}")
+
 # Index settings
 schema = Schema(title=TEXT(stored=True), last_mod=DATETIME, depth=NUMERIC)
 ix = create_in("indexdir", schema)
@@ -73,12 +75,16 @@ while agenda:
         if last_modified_str:
             last_modified_dt = parsedate_to_datetime(last_modified_str).astimezone(timezone.utc).replace(tzinfo=None)
         else:
-            last_modified_dt = datetime.now(timezone.utc).replace(tzinfo=None)
+            last_modified_dt = datetime.datetime.now(timezone.utc).replace(tzinfo=None)
 
         # Parse the page and find all links
         soup = BeautifulSoup(r.content, "html.parser")
-        title = soup.find('span', class_='mw-page-title-main').get_text(strip=True)
-        logging.info(f"Currently on Page \"{title}\" last modified on {last_modified_dt}")
+        try:
+            title = soup.find('span', class_='mw-page-title-main').get_text(strip=True)
+            logging.info(f"Currently on Page \"{title}\" last modified on {last_modified_dt}")
+        except:
+            title = None
+            logging.info(f"Currently on titleless Page last modified on {last_modified_dt}")
 
         content = soup.find('div', id="mw-content-text")
         # here would be any kind of content extraction if we decide on it
