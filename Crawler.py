@@ -21,7 +21,7 @@ logging.basicConfig(level=logging.INFO)
 logging.info(f"Current Time is: {datetime.datetime.now()}")
 
 # Index settings
-schema = Schema(title=TEXT(stored=True), link=TEXT, last_mod=DATETIME, depth=NUMERIC)
+schema = Schema(title=TEXT(stored=True), link=TEXT(stored=True), last_mod=DATETIME, depth=NUMERIC)
 ix = create_in("indexdir", schema)
 writer = ix.writer()
 
@@ -49,7 +49,7 @@ delay = max(1, crawl_delay, request_rate[1]/request_rate[0])
 
 # starting coditios for crawl
 root = "https://de.wikipedia.org/wiki"
-depth_limit = 2
+depth_limit = 1
 agenda = [("https://de.wikipedia.org/wiki/Universität_Osnabrück", 0)] # what to crawl next (url, depth)
 visited = {"https://de.wikipedia.org/wiki/Universit%C3%A4t_Osnabr%C3%BCck"} # use set since every url should be only once
 
