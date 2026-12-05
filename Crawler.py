@@ -59,9 +59,12 @@ while agenda:
     # every 100 visited pages comit and re open writer
     if (count%100 == 0):
         if writer:
+            logging.info(f"Comitting current Progress to Index")
             writer.commit()
+            logging.debug(f"Clearing Writer after Commit")
             writer = None
         if writer is None:
+            logging.debug(f"Reopening Index Writer")
             writer = ix.writer()
 
     # take next url and it's depth from agenda
