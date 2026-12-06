@@ -54,7 +54,7 @@ delay = max(1, crawl_delay, request_rate[1]/request_rate[0])
 
 # starting coditios for crawl
 root = "https://de.wikipedia.org/wiki"
-depth_limit = 1
+depth_limit = 2
 agenda = [("https://de.wikipedia.org/wiki/Universit%C3%A4t_Osnabr%C3%BCck", 0)] # what to crawl next (url, depth)
 visited = {"https://de.wikipedia.org/wiki/Universität_Osnabrück"} # use set since every url should be only once
 
