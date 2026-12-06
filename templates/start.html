@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>CJ Search engine </title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+
+    <body>
+        <div class="HeadName">
+            <h1>CJ Search engine</h1>
+            <p>Search the <b>17274</b> closest Wikipedia Articles</p>
+        </div> 
+       <div class="Searchbar">        
+            <form action='results' method='get'>
+                <div class="button-group">
+                    <input type="radio" id="raster" name="mode" value="raster" checked>
+                    <label for="raster">Raster</label>
+                    <input type="radio" id="raytracing" name="mode" value="raytracing">
+                    <label for="raytracing">Raytracing</label>
+                </div>
+                <div class="form-group">
+                    <label for="resolution" class="group-title">Select target Resolution:</label>
+                    <select id="resolution" name="res" required>
+                        <option value="1080p" selected>1080p</option>
+                        <option value="1440p">1440p</option>
+                        <option value="2160p">2160p</option>
+                    </select>
+                </div>
+            <input type="search" id="site-search" name="q" size= "50" placeholder="Enter Model name" />
+            <button type="submit">Search</button>
+            </form>  
+        </div>
+        <div class="ball">
+            <a href="https://commons.wikimedia.org/wiki/File:Wikipedia_logo_puzzle_globe_spins_horizontally,_revealing_the_contents_of_all_of_its_puzzle_pieces.gif" title="David Richfield (User:Slashme) Github profile (blender file), User:Psiĥedelisto (this rendered version), User:Jahobr (only the horizontal rotation), CC BY-SA 3.0, via Wikimedia Commons">
+            <img width="150" 
+            height="150" 
+            src="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Wikipedia_logo_puzzle_globe_spins_horizontally%2C_revealing_the_contents_of_all_of_its_puzzle_pieces.gif/250px-Wikipedia_logo_puzzle_globe_spins_horizontally%2C_revealing_the_contents_of_all_of_its_puzzle_pieces.gif?utm_source=commons.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail" 
+            srcset="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Wikipedia_logo_puzzle_globe_spins_horizontally%2C_revealing_the_contents_of_all_of_its_puzzle_pieces.gif/250px-Wikipedia_logo_puzzle_globe_spins_horizontally%2C_revealing_the_contents_of_all_of_its_puzzle_pieces.gif?utm_source=commons.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail 250w" 
+            sizes="auto" loading="lazy" alt="Wikipedia logo puzzle globe spins horizontally, revealing the contents of all of its puzzle pieces">
+            </a>
+        </div>
+        <div>
+            <h3>
+                <p>hier steht:{{zahl}}</p>
+            </h3>
+        </div>
+    </body>
+</html>

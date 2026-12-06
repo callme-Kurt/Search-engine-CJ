@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+
+<html>
+    <head>
+        <title>Suchergebnisse</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    
+    <body>
+        <div class="HeadName">
+            <h1>CJ Search engine</h1>
+            <h2>Schowing Results for:         
+                <div class="Searchbar">        
+            <form action='results' method='get'>
+                <div class="button-group">
+                    <input type="radio" id="raster" name="mode" value="raster" {% if mode != 'raytracing' %}checked{% endif %}>
+                    <label for="raster">Raster</label>
+                    <input type="radio" id="raytracing" name="mode" value="raytracing" {% if mode == 'raytracing' %}checked{% endif %}>
+                    <label for="raytracing">Raytracing</label>
+                </div>
+                <div class="form-group">
+                    <label for="resolution" class="group-title">Select target Resolution:</label>
+                    <select id="resolution" name="res" required>
+                        <option value="1080p" {% if res == '1080p' or not res %}selected{% endif %}>1080p</option>
+                        <option value="1440p" {% if res == '1440p' %}selected{% endif %}>1440p</option>
+                        <option value="2160p" {% if res == '2160p' %}selected{% endif %}>2160p</option>
+                    </select>
+                </div>
+            <input type="search" id="site-search" name="q" size= "50" placeholder="Enter Model name" value="{{ search or '' }}" />
+            <button type="submit">Search</button>
+            </form>  
+        </div>
+            </h2>
+        </div> 
+        <ul class="results-list">
+            {% for r in final_results %}
+                <li>
+                    <div class="result-card">
+                        {% if r.img_url %}
+                            <img src="{{ r.img_url }}" alt="{{ r.model }}" class="result-thumb">
+                        {% endif %}
+                        <div class="card-content">
+                            <div class="card-header">
+                                <h4><a href="{{ r.url }}"><b>{{ r.title }}</b></a></h4>
+                                <span class="score">Score:<br>{{ r.score }}</span>
+                            </div>
+                            <div class="card-body">
+                                <p class="content">{{ r.content }}</p>
+                                <p class="price">{{ r.price }}</p>
+                                <span class="last-mod">Benchmark:<br>{{ r.fps }}fps</span>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            {% else %}
+                <li>No results found.</li>
+            {% endfor %}
+        </ul>     
+    </body>
+</html>

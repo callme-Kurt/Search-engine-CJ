@@ -44,24 +44,28 @@ def get_ranked_listings(user_mode="Raster", user_res="1080p", search_query=None)
 
     # merge each with taget fps data 
     merged = df_listings.merge(df_bench[["Card", target_col]], left_on="model", right_on="Card", how="inner").drop(columns=["Card"])
+    merged = merged.rename(columns = {target_col: "fps"}) # change benchmakt to fps
 
-    # stop if that somwhoe cause the df to be empty (really shouldn't but jic)
+    # stop if that somehow causes the df to be empty (really shouldn't but just in case)
     if merged.empty:
         logging.warning("No Results Left afer merging with fps_table. Returning Empty")
         return merged
 
-    # calculate the score (NR it's just frames/euro * 1000)
-    merged["fpc_score"] = ((merged[target_col] / merged["price"] * 1000)).round(0).astype(int)
+    # calculate the score (RN it's just frames/euro * 1000)
+    merged["fpc_score"] = ((merged["fps"] / merged["price"] * 1000)).round(0).astype(int)
 
     #rank by score
     ranked = merged.sort_values(by="fpc_score", ascending=False)
 
     return ranked
 
+
+# -- main code --
+# read bencmarks and ensure uppercase model names for matching
 df_bench = pd.read_csv("fps_table.csv", sep=";")
 df_bench["Card"] = df_bench["Card"].str.strip().str.upper()
 
 ix = index.open_dir("indexdir")
 
-res = get_ranked_listings(user_mode="raster", user_res="1080p", search_query="4080")
-print(res.iloc[0]["page"])<
+res = get_ranked_listings(user_mode="raster", user_res="1080p", search_query="")
+print(res.to_dict(orient="records")[0])

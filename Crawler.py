@@ -123,10 +123,11 @@ valid_cards = set(df_bench["Card"].dropna().str.strip().str.upper()) # a bit of 
 #--- index settings ---
 schema = Schema(
     model=TEXT(stored=True),
-    price=NUMERIC(stored=True, numtype=float),
     title=TEXT(stored=True),
-    page=STORED,
-    image=STORED
+    price=NUMERIC(stored=True, numtype=float),
+    content=STORED,
+    url=STORED,
+    img_url=STORED
 )
 ix = create_in("indexdir", schema)
 writer = ix.writer()
@@ -159,12 +160,7 @@ for make in models:
             logging.info(f"Looking at {url}")
 
             # Get the page
-            r = requests.get(
-                url,
-                # faking a normal browser agent here for now
-                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.8127.108 Safari/537.36"},
-                timeout=15,
-            )
+            r = requests.get(url, headers={"User-Agent":user_agent}, timeout=15)
 
             # Check the status code and skip if not 200 OK
             logging.info(f"Get {r.status_code} {r.url}")
@@ -173,10 +169,14 @@ for make in models:
 
             # Parse the page and find all articles
             soup = BeautifulSoup(r.content, "html.parser")
-            for article in soup.select('article'):
+            # get content of each card
+            for card in soup.select('li[data-clickable="card"]'):
+                title_html = card.select_one("h3 > a")
+                content_html = card.select_one("h3 + p")
+                price_html = card.select_one("h3 + p + div > p")
+                imgage_html = card.select_one("[data-image-container] img")
 
                 #get the title of the article
-                title_html = article.select_one("h3 > a")
                 if title_html:
                     title_text = title_html.get_text(strip=True)
                     model = extract_model(title_text, MODEL_PATTERNS, BLACKLIST_PATTERNS, valid_cards)
@@ -186,23 +186,18 @@ for make in models:
                     logging.info("No valid title found. Skipping")
                     continue
 
+                #get content of the article
+                content_text = content_html.get_text(strip=True) if content_html else None
+
                 # get price of article hml->text->number
-                price_html = article.select_one("p.text-title3.text-secondary")
-                if price_html:
-                    price_text = price_html.get_text(strip=True)
-                    price_match = re.match(r"\d*\.*\d+", price_text)
-                    if price_match:
-                        price = price_match.group().replace(".", "")
-                    else:
-                        price = None # probably VB only
-                else:
-                    price = None
+                price_text = price_html.get_text(strip=True) if price_html else ""
+                price = m.group().replace(".", "") if (m := re.search(r"[\d.]+", price_text)) else None # walrus ftw
 
                 # get image of article
-                image_html = article.select_one("div[data-image-container] img")
                 image = image_html.get("src") if image_html else None
 
-                writer.add_document(model=model, price=price, title=title_text, page=link, image=image)
+                # add results to index writer
+                writer.add_document(model=model, title=title_text, price=price, content=content_text, url=link, img_url=image)
 
             # wait between crawls
             time.sleep(delay + random.random())
@@ -212,3 +207,6 @@ for make in models:
         writer = None
 
 print("Finnished Crawling")
+
+
+
