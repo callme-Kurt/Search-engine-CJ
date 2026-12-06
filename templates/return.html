@@ -1,60 +1,103 @@
 <!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CJ Search Engine - Ergebnisse</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
 
-<html>
-    <head>
-        <title>Suchergebnisse</title>
-        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    </head>
-    
-    <body>
-        <div class="HeadName">
-            <h1>CJ Search engine</h1>
-            <h2>Schowing Results for:         
-                <div class="Searchbar">        
-            <form action='results' method='get'>
+    <!-- Header & Search Controls -->
+    <header class="search-header">
+        <h1>CJ GPU Search Engine</h1>
+
+        <form action="{{ url_for('rerun') }}" method="get" class="search-form">
+            <div class="controls-row">
+                <!-- Mode Radio Buttons -->
                 <div class="button-group">
                     <input type="radio" id="raster" name="mode" value="raster" {% if mode != 'raytracing' %}checked{% endif %}>
                     <label for="raster">Raster</label>
+
                     <input type="radio" id="raytracing" name="mode" value="raytracing" {% if mode == 'raytracing' %}checked{% endif %}>
                     <label for="raytracing">Raytracing</label>
                 </div>
+
+                <!-- Resolution Dropdown -->
                 <div class="form-group">
-                    <label for="resolution" class="group-title">Select target Resolution:</label>
-                    <select id="resolution" name="res" required>
+                    <label for="resolution">Auflösung:</label>
+                    <select id="resolution" name="res">
                         <option value="1080p" {% if res == '1080p' or not res %}selected{% endif %}>1080p</option>
                         <option value="1440p" {% if res == '1440p' %}selected{% endif %}>1440p</option>
-                        <option value="2160p" {% if res == '2160p' %}selected{% endif %}>2160p</option>
+                        <option value="2160p" {% if res == '2160p' %}selected{% endif %}>2160p (4K)</option>
                     </select>
                 </div>
-            <input type="search" id="site-search" name="q" size= "50" placeholder="Enter Model name" value="{{ search or '' }}" />
-            <button type="submit">Search</button>
-            </form>  
-        </div>
-            </h2>
-        </div> 
-        <ul class="results-list">
-            {% for r in final_results %}
-                <li>
-                    <div class="result-card">
-                        {% if r.img_url %}
-                            <img src="{{ r.img_url }}" alt="{{ r.model }}" class="result-thumb">
-                        {% endif %}
-                        <div class="card-content">
-                            <div class="card-header">
-                                <h4><a href="{{ r.url }}"><b>{{ r.title }}</b></a></h4>
-                                <span class="score">Score:<br>{{ r.score }}</span>
-                            </div>
-                            <div class="card-body">
-                                <p class="content">{{ r.content }}</p>
-                                <p class="price">{{ r.price }}</p>
-                                <span class="last-mod">Benchmark:<br>{{ r.fps }}fps</span>
-                            </div>
+            </div>
+
+            <!-- Search input bar -->
+            <div class="input-row">
+                <input 
+                    type="search" 
+                    id="site-search" 
+                    name="q" 
+                    placeholder="Modell suchen (z.B. RTX 4070, RX 6700 XT)..." 
+                    value="{{ search or '' }}"
+                >
+                <button type="submit">Suchen</button>
+            </div>
+        </form>
+
+        {% if search %}
+            <p class="search-meta">Ergebnisse für: <strong>"{{ search }}"</strong> ({{ final_results|length }} Angebote)</p>
+        {% else %}
+            <p class="search-meta">Alle Angebote ({{ final_results|length }} gefunden)</p>
+        {% endif %}
+    </header>
+
+    <!-- Results Container -->
+    <main class="results-container">
+        {% for r in final_results %}
+            <article class="result-card">
+                <!-- Image thumbnail -->
+                <div class="card-thumb">
+                    {% if r.img_url %}
+                        <img src="{{ r.img_url }}" alt="{{ r.model }}" loading="lazy">
+                    {% else %}
+                        <div class="thumb-placeholder">Kein Bild</div>
+                    {% endif %}
+                </div>
+
+                <!-- Main Content -->
+                <div class="card-content">
+                    <div class="card-header">
+                        <span class="model-badge">{{ r.model }}</span>
+                        <h3>
+                            <a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">
+                                {{ r.title }}
+                            </a>
+                        </h3>
+                    </div>
+
+                    {% if r.content %}
+                        <p class="card-description">{{ r.content|truncate(160, True, '...') }}</p>
+                    {% endif %}
+
+                    <div class="card-footer">
+                        <span class="price">{{ "%.2f"|format(r.price) }} €</span>
+                        <div class="metrics">
+                            <span class="metric-fps">Benchmark: <strong>{{ r.fps }} FPS</strong></span>
+                            <span class="metric-score">Score: <strong>{{ r.fps_score }}</strong></span>
                         </div>
                     </div>
-                </li>
-            {% else %}
-                <li>No results found.</li>
-            {% endfor %}
-        </ul>     
-    </body>
+                </div>
+            </article>
+        {% else %}
+            <div class="no-results">
+                <h3>Keine Ergebnisse gefunden</h3>
+                <p>Versuche einen anderen Suchbegriff oder ändere die Filter.</p>
+            </div>
+        {% endfor %}
+    </main>
+
+</body>
 </html>

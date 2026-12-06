@@ -54,10 +54,10 @@ def get_ranked_listings(user_mode="Raster", user_res="1080p", search_query=None)
         return merged
 
     # calculate the score (RN it's just frames/euro * 1000)
-    merged["fpc_score"] = ((merged["fps"] / merged["price"] * 1000)).round(0).astype(int)
+    merged["fps_score"] = ((merged["fps"] / merged["price"] * 1000)).round(0).astype(int)
 
     #rank by score
-    ranked = merged.sort_values(by="fpc_score", ascending=False)
+    ranked = merged.sort_values(by="fps_score", ascending=False)
 
     return ranked
 
@@ -89,11 +89,13 @@ def rerun():
     listings = get_ranked_listings(user_mode=mode,
                                    user_res=resolution,
                                    search_query=search)
+    logging.info(f"Search showed {len(listings)} results")
+    logging.info(listings.iloc[0])
 
     # passing back results as well as search inputs to set search bar defaults properly
     return render_template('return.html',
                            final_results=listings.to_dict(orient="records"),
-                           mode=mode,
+                           mode=mode.lower(),
                            res=resolution,
                            search=search
                            )

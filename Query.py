@@ -3,6 +3,10 @@ import pandas as pd
 from whoosh import index
 from whoosh.qparser import QueryParser
 
+####################################
+## Mainly for testing, make sure to copy the newest version from frontend
+####################################
+
 def get_ranked_listings(user_mode="Raster", user_res="1080p", search_query=None):
     # get the tergeted benchmark column
     target_col = f"{user_mode.capitalize()}_{user_res.lower()}"

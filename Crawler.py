@@ -174,7 +174,7 @@ for make in models:
                 title_html = card.select_one("h3 > a")
                 content_html = card.select_one("h3 + p")
                 price_html = card.select_one("h3 + p + div > p")
-                imgage_html = card.select_one("[data-image-container] img")
+                image_html = card.select_one("[data-image-container] img")
 
                 #get the title of the article
                 if title_html:
@@ -207,6 +207,3 @@ for make in models:
         writer = None
 
 print("Finnished Crawling")
-
-
-
