@@ -106,16 +106,39 @@ MODEL_PATTERNS = [
     r"\b(ARC)\s*([AB]\d{3,4})\s*(\d+\s*GB)?\b",
 ]
 
+# yes, this was ai generated. 
 BLACKLIST_PATTERNS = [
-    # exclude box only offers
-    r"\b(?:nur|leere?|ohne\s+(?:karte|gpu|grafikkarte|inhalt))\s+ovp\b",
-    r"\bovp\s+(?:leer|ohne\s+(?:karte|gpu|grafikkarte|inhalt))\b",
-    r"\b(?:leerer?\s+)?karton\b",
-    # exclude broken offers
-    r"\b(?:defekt|bastler|wasserkühler|waterblock|backplate)\b",
-    # exclude non offers
-    r"\b(?:suche|gesucht|tausche?)\b",
+    # only box
+    r"\b(?:nur|leere?|leerem|leeren)\s+(?:die\s+)?(?:ovp|originalverpackung|verpackung|karton)\b",
+    r"\b(?:ovp|originalverpackung|verpackung|karton)\s+(?:leer|ohne\s+(?:karte|gpu|grafikkarte|inhalt))\b",
+    r"\b(?:leerer?\s+)?(?:original)?karton\b",
+    r"\b(?:verkaufe|biete)\s+nur\s+(?:die\s+)?ovp\b",
+    r"\bohne\s+(?:grafikkarte|gpu|karte)\b",
+    # coling solutions
+    r"\b(?:waterblock|water\s*block|eisblock)\b",
+    r"\b(?:wasserkühler|gpu[- ]?kühler|grafikkarten[- ]?kühler)\b",
+    r"\b(?:kühlkörper|kühlblock|gpu[- ]?block)\b",
+    r"\b(?:backplate)\b",
+    r"\b(?:gpu[- ]?shroud|fan[- ]?shroud)\b",
+    r"\b(?:ersatzlüfter|einzellüfter|gpu[- ]?lüfter)\b",
+    r"\b(?:radiator|pumpe|pumpen)\b",
+    # parts only
+    r"\b(?:gpu[- ]?halter|grafikkartenhalter|gpu[- ]?stütze)\b",
+    r"\b(?:riser[- ]?kabel|pci[- ]?e[- ]?riser)\b",
+    r"\b(?:slotblende|io[- ]?blende)\b",
+    r"\b(?:gpu[- ]?adapter|grafikkartenadapter)\b",
+    r"\b(?:ersatzteil|ersatzteile|replacement\s+part)\b",
+    r"\b(?:lüfterhalter|lüfterabdeckung)\b",
+    # non-working
+    r"\b(?:defekt|defekte|defekter|defektes|kaputt)\b",
+    r"\b(?:bastler|bastlerware|bastlerobjekt)\b",
+    r"\b(?:ungetestet|nicht\s+getestet)\b",
+    r"\b(?:reparaturbedürftig|teildefekt|ersatzteilspender)\b",
+    # trade
+    r"\b(?:suche|gesucht|gesuch|suchanzeige)\b",
+    r"\b(?:tausche|tausch|tauschen)\b",
 ]
+
 # load benchmak numbers into df
 df_bench = pd.read_csv("fps_table.csv", sep=";")
 valid_cards = set(df_bench["Card"].dropna().str.strip().str.upper()) # a bit of safty, just in case
@@ -145,16 +168,16 @@ categories = [pc_parts, pcs]
 models = ["rtx", "rx", "arc"]
 
 # how many pages to crawl
-pages = 10
+pages = 5
 
 # --- main crawling loop ---
-for make in models:
+for page in range(1, pages+1):
     for category in categories:
         # open writer gain if currently closed
         if writer is None:
             writer = ix.writer()
         
-        for page in range(1, pages+1):
+        for make in models:
             # reconstruct url from parts
             url = root + f"/s-pc/seite:{page}/" + make + category
             logging.info(f"Looking at {url}")
@@ -200,7 +223,7 @@ for make in models:
                 writer.add_document(model=model, title=title_text, price=price, content=content_text, url=link, img_url=image)
 
             # wait between crawls
-            time.sleep(delay + random.random())
+            time.sleep(delay + random.random()*2)
 
         logging.info("Category Finished. Commiting")
         writer.commit()

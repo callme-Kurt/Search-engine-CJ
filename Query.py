@@ -73,3 +73,4 @@ ix = index.open_dir("indexdir")
 
 res = get_ranked_listings(user_mode="raster", user_res="1080p", search_query="")
 print(res.to_dict(orient="records")[0])
+res.to_csv("output.csv", index=False)

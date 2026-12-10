@@ -53,8 +53,10 @@ def get_ranked_listings(user_mode="Raster", user_res="1080p", search_query=None)
         logging.warning("No Results Left afer merging with fps_table. Returning Empty")
         return merged
 
+    # multiplier to punish more expensice cards 
+    price_factor = 1.15
     # calculate the score (RN it's just frames/euro * 1000)
-    merged["fps_score"] = ((merged["fps"] / merged["price"] * 1000)).round(0).astype(int)
+    merged["fps_score"] = ((merged["fps"] / merged["price"] * price_factor * 1000)).round(0).astype(int)
 
     #rank by score
     ranked = merged.sort_values(by="fps_score", ascending=False)
