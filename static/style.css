@@ -93,3 +93,17 @@ body {
     font-size: 0.85em;
     color: #666;
 }
+
+.time{
+    margin-bottom: 5px;
+    margin: auto;
+    text-align: center ;
+    justify-content: center; 
+
+}
+
+.text{
+    margin: auto;
+    text-align: center ;
+    justify-content: center; 
+}

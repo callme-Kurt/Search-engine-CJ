@@ -5,25 +5,26 @@ import datetime
 
 antwort = []
 app = Flask(__name__)
-
+ix = index.open_dir("indexdir") 
 lastrev="none"
 #main page 
 @app.route("/")
 def start():
     zahl = datetime.date.today() #damit zeit angezeigt wird
-    return render_template('start.html' , zahl = zahl) # das start html als render 
+    anzahl_aktiv = ix.doc_count()
+    return render_template('start.html' , zahl = zahl, anzahl_aktiv = anzahl_aktiv ) # das start html als render 
 
 #the page that opens after search 
 @app.route('/rerun', methods=['GET', 'POST'])
 def rerun():
     # Querry lives here
-    ix = index.open_dir("indexdir") 
+    
     search = request.args.get('q', "")
     print("Searched for:", search)
     with ix.searcher() as searcher: # this is the main query 
         # PLS UPDATE COMENTS / i will try 
         query = QueryParser("title", ix.schema).parse(search)
-        results = searcher.search(query)
+        results = searcher.search(query,limit=100)
         
         final_results = []
         for r in results:
