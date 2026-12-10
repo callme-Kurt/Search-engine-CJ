@@ -10,17 +10,21 @@ import urllib.robotparser
 from whoosh.index import create_in
 from whoosh.fields import *
 
+
+# cleaning function 
 def clean_url(root, link):
     "Returns a cleaned absolute URL without fragments or query"
     absolute = urljoin(root, link)
     parts = urlsplit(absolute)
     return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
 
+#? 
 logging.basicConfig(level=logging.INFO)
 
 logging.info(f"Current Time is: {datetime.datetime.now()}")
 
 # Index settings
+#schema 
 schema = Schema(title=TEXT(stored=True),
                 link=STORED, # only returned on hit, not used for search
                 img_link=STORED, # ditto
@@ -35,7 +39,7 @@ user_agent = "WebCoursePageCrawler/1.0 (+mailto:cherweg@uni-osnabrueck.de)"
 robot_url = "https://de.wikipedia.org/robots.txt"
 robots = requests.get(robot_url, headers={"User-Agent": user_agent}, timeout=15,)
 
-# parsing robot.txt
+# parsing robot.txt 
 rp = urllib.robotparser.RobotFileParser()
 if robots.status_code == 200:
     rp.parse(robots.text.splitlines())
@@ -52,9 +56,9 @@ crawl_delay = rp.crawl_delay(user_agent) or 0
 request_rate = rp.request_rate(user_agent) or (1, 0) # (requests, seconds)
 delay = max(1, crawl_delay, request_rate[1]/request_rate[0])
 
-# starting coditios for crawl
+# starting conditions for crawl
 root = "https://de.wikipedia.org/wiki"
-depth_limit = 1
+depth_limit = 2 # set this lower if you want a faster crawl (we feel you )
 agenda = [("https://de.wikipedia.org/wiki/Universit%C3%A4t_Osnabr%C3%BCck", 0)] # what to crawl next (url, depth)
 visited = {"https://de.wikipedia.org/wiki/Universität_Osnabrück"} # use set since every url should be only once
 
@@ -73,7 +77,7 @@ while agenda:
             writer = ix.writer()
 
     # take next url and it's depth from agenda
-    url, depth = agenda.pop()
+    url, depth = agenda.pop() #? 
     logging.info(f"#{count} Looking at {url} at depth {depth}")
     count += 1
 
@@ -85,7 +89,7 @@ while agenda:
 
         # Get the page
         r = requests.get(url, headers={"User-Agent": user_agent}, timeout=15,)
-        rest_url = f"https://de.wikipedia.org/api/rest_v1/page/summary/{quote(topic, safe='')}" # convert symbols in url
+        rest_url = f"https://de.wikipedia.org/api/rest_v1/page/summary/{quote(topic, safe='')}" # convert symbols in url / and using the rest api for info acces though the json 
         rest = requests.get(rest_url, headers={"User-Agent": user_agent}, timeout=15)
         rest_data = rest.json()
 
@@ -135,7 +139,7 @@ while agenda:
         #logg data in index
         writer.add_document(title=title_text, link=url, img_link=image_url, short_desc=short_desc_text, last_mod=last_modified_dt, depth=depth)
 
-        #add new links only if below maximum depth
+        #add new links only if below maximum depth #?
         if depth < depth_limit:
             # get all links in content
             for link in content.select("a[href]"):
